@@ -1,0 +1,18 @@
+# secrets
+.env
+.streamlit/secrets.toml
+# raw data and caches
+data/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.claude/
+
+# Personal working notes, kept on this computer only
+docs/interview_notes.md
+PROGRESS.md
+PLAN.md

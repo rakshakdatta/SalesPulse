@@ -1,0 +1,23 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "127.0.0.1"
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+primaryColor = "#4f8ff7"
+backgroundColor = "#0a0f1e"
+secondaryBackgroundColor = "#121a2f"
+textColor = "#e8edf7"
+borderColor = "#24304d"
+baseRadius = "0.75rem"
+showWidgetBorder = true
+
+[theme.sidebar]
+backgroundColor = "#070b17"
+secondaryBackgroundColor = "#121a2f"
+borderColor = "#1b2540"

@@ -1,0 +1,41 @@
+id,question,gold_sql
+1,What was the total net revenue in 2011?,"SELECT round(sum(revenue),2) FROM reporting.daily_sales WHERE day BETWEEN '2011-01-01' AND '2011-12-31'"
+2,What was the total net revenue in 2010?,"SELECT round(sum(revenue),2) FROM reporting.daily_sales WHERE day BETWEEN '2010-01-01' AND '2010-12-31'"
+3,What was the net revenue in March 2011?,"SELECT round(sum(revenue),2) FROM reporting.daily_sales WHERE day BETWEEN '2011-03-01' AND '2011-03-31'"
+4,How many orders were placed in November 2011?,SELECT sum(orders) FROM reporting.daily_sales WHERE day BETWEEN '2011-11-01' AND '2011-11-30'
+5,"How many units were sold, net of returns, in 2011?",SELECT sum(units) FROM reporting.daily_sales WHERE day BETWEEN '2011-01-01' AND '2011-12-31'
+6,Which single day had the highest net revenue? Return the date.,SELECT day FROM reporting.daily_sales ORDER BY revenue DESC LIMIT 1
+7,Which single day had the most orders? Return the date.,"SELECT day FROM reporting.daily_sales ORDER BY orders DESC, day LIMIT 1"
+8,What was the net revenue on 1 December 2010?,SELECT revenue FROM reporting.daily_sales WHERE day='2010-12-01'
+9,How many days in 2011 had no orders at all?,SELECT count(*) FROM reporting.daily_sales WHERE day BETWEEN '2011-01-01' AND '2011-12-31' AND orders=0
+10,What was the average daily net revenue across trading days (days with at least one order) in 2011?,"SELECT round(avg(revenue),2) FROM reporting.daily_sales WHERE day BETWEEN '2011-01-01' AND '2011-12-31' AND orders>0"
+11,Which month of 2011 had the highest net revenue? Return the month number.,SELECT extract(month FROM day) FROM reporting.daily_sales WHERE day BETWEEN '2011-01-01' AND '2011-12-31' GROUP BY 1 ORDER BY sum(revenue) DESC LIMIT 1
+12,"Show net revenue for each month of 2011, as month number and revenue, in month order.","SELECT extract(month FROM day) AS m, round(sum(revenue),2) FROM reporting.daily_sales WHERE day BETWEEN '2011-01-01' AND '2011-12-31' GROUP BY 1 ORDER BY 1"
+13,How many distinct countries are in the sales data?,SELECT count(DISTINCT country) FROM reporting.sales_lines
+14,"What are the top 5 countries by net revenue? Return country names, highest first.",SELECT country FROM reporting.sales_lines GROUP BY country ORDER BY sum(revenue) DESC LIMIT 5
+15,What are the top 5 countries outside the United Kingdom by net revenue in 2011? Highest first.,SELECT country FROM reporting.sales_lines WHERE country<>'United Kingdom' AND sale_date BETWEEN '2011-01-01' AND '2011-12-31' GROUP BY country ORDER BY sum(revenue) DESC LIMIT 5
+16,What was the total net revenue from Germany?,"SELECT round(sum(revenue),2) FROM reporting.sales_lines WHERE country='Germany'"
+17,What was the total net revenue from France in 2011?,"SELECT round(sum(revenue),2) FROM reporting.sales_lines WHERE country='France' AND sale_date BETWEEN '2011-01-01' AND '2011-12-31'"
+18,How many orders came from EIRE?,SELECT count(DISTINCT invoice) FROM reporting.sales_lines WHERE country='EIRE' AND NOT is_cancellation
+19,What percentage of total net revenue came from the United Kingdom?,"SELECT round(100*sum(revenue) FILTER (WHERE country='United Kingdom')/sum(revenue),2) FROM reporting.sales_lines"
+20,Which country had the most orders outside the United Kingdom? Return the name.,SELECT country FROM reporting.sales_lines WHERE country<>'United Kingdom' AND NOT is_cancellation GROUP BY country ORDER BY count(DISTINCT invoice) DESC LIMIT 1
+21,"What are the 5 products with the most units sold, excluding cancellations? Return the product descriptions, highest first.",SELECT description FROM reporting.sales_lines WHERE NOT is_cancellation GROUP BY description ORDER BY sum(quantity) DESC LIMIT 5
+22,"What are the 5 products with the highest net revenue in 2011? Return the descriptions, highest first.",SELECT description FROM reporting.sales_lines WHERE sale_date BETWEEN '2011-01-01' AND '2011-12-31' GROUP BY description ORDER BY sum(revenue) DESC LIMIT 5
+23,How many distinct stock codes have been sold?,SELECT count(DISTINCT stock_code) FROM reporting.sales_lines WHERE NOT is_cancellation
+24,"How many units of WHITE HANGING HEART T-LIGHT HOLDER were sold, excluding cancellations?",SELECT sum(quantity) FROM reporting.sales_lines WHERE description ILIKE 'WHITE HANGING HEART T-LIGHT HOLDER' AND NOT is_cancellation
+25,What was the net revenue from REGENCY CAKESTAND 3 TIER?,"SELECT round(sum(revenue),2) FROM reporting.sales_lines WHERE description ILIKE 'REGENCY CAKESTAND 3 TIER'"
+26,How many cancellation invoices were there in 2011?,SELECT count(DISTINCT invoice) FROM reporting.sales_lines WHERE is_cancellation AND sale_date BETWEEN '2011-01-01' AND '2011-12-31'
+27,"What was the total value of cancellations in 2011, as a positive number?","SELECT round(-sum(revenue),2) FROM reporting.sales_lines WHERE is_cancellation AND sale_date BETWEEN '2011-01-01' AND '2011-12-31'"
+28,What was the average order value in 2011 (gross revenue divided by orders)?,"SELECT round(sum(gross_revenue)/sum(orders),2) FROM reporting.daily_sales WHERE day BETWEEN '2011-01-01' AND '2011-12-31'"
+29,Which weekday has the highest total net revenue? Return the weekday as a number where Sunday is 0.,SELECT extract(dow FROM day) FROM reporting.daily_sales GROUP BY 1 ORDER BY sum(revenue) DESC LIMIT 1
+30,"How many invoice lines are in the data, including cancellations?",SELECT count(*) FROM reporting.sales_lines
+31,What was the largest single order by value? Return the invoice number.,SELECT invoice FROM reporting.sales_lines WHERE NOT is_cancellation GROUP BY invoice ORDER BY sum(revenue) DESC LIMIT 1
+32,How many days have been flagged as unusual?,SELECT count(*) FROM reporting.anomalies WHERE is_anomaly
+33,How many unusual days were spikes?,SELECT count(*) FROM reporting.anomalies WHERE direction='spike'
+34,How many unusual days were drops?,SELECT count(*) FROM reporting.anomalies WHERE direction='drop'
+35,"List the 5 most recent unusual days, newest first. Return the dates.",SELECT day FROM reporting.anomalies WHERE is_anomaly ORDER BY day DESC LIMIT 5
+36,What is the total revenue forecast by the lightgbm model in the newest forecast?,"SELECT round(sum(revenue),2) FROM reporting.forecasts WHERE model='lightgbm' AND made_on=(SELECT max(made_on) FROM reporting.forecasts)"
+37,What was the net revenue in the last 7 days of the data?,"SELECT round(sum(revenue),2) FROM reporting.daily_sales WHERE day > (SELECT max(day) FROM reporting.daily_sales) - 7"
+38,By how much did net revenue change from October 2011 to November 2011?,"SELECT round(sum(revenue) FILTER (WHERE day BETWEEN '2011-11-01' AND '2011-11-30') - sum(revenue) FILTER (WHERE day BETWEEN '2011-10-01' AND '2011-10-31'),2) FROM reporting.daily_sales"
+39,Which 3 months (as year and month number) had the most orders? Highest first.,"SELECT extract(year FROM day), extract(month FROM day) FROM reporting.daily_sales GROUP BY 1,2 ORDER BY sum(orders) DESC LIMIT 3"
+40,What was the highest unit price charged for any product sold?,SELECT max(price) FROM reporting.sales_lines WHERE NOT is_cancellation

@@ -1,0 +1,4 @@
+method,trials,planted,tested_days_per_trial,true_positives,false_positives,precision,recall,f1
+first_version,20,400,639,162,967,0.143,0.405,0.212
+median_mad,20,400,639,171,290,0.371,0.427,0.397
+isolation_forest,20,400,639,154,736,0.173,0.385,0.239

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="190" height="32" viewBox="0 0 190 32">
+  <rect width="32" height="32" rx="8" fill="#257de0"/>
+  <path d="M5 18h5l3-8 5 14 3-9 2 3h4" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="42" y="22" font-family="Segoe UI, system-ui, sans-serif" font-size="18" font-weight="700" fill="#f8fafc">SalesPulse</text>
+</svg>

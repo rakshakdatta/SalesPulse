@@ -1,0 +1,41 @@
+id,question,rows,answer
+1,What was the total net revenue in 2011?,1,9013836.88
+2,What was the total net revenue in 2010?,1,9136688.33
+3,What was the net revenue in March 2011?,1,679337.54
+4,How many orders were placed in November 2011?,1,2751
+5,"How many units were sold, net of returns, in 2011?",1,4949849
+6,Which single day had the highest net revenue? Return the date.,1,2011-11-14
+7,Which single day had the most orders? Return the date.,1,2010-11-25
+8,What was the net revenue on 1 December 2010?,1,57144.60
+9,How many days in 2011 had no orders at all?,1,58
+10,What was the average daily net revenue across trading days (days with at least one order) in 2011?,1,31627.50
+11,Which month of 2011 had the highest net revenue? Return the month number.,1,11
+12,"Show net revenue for each month of 2011, as month number and revenue, in month order.",12,"1, 578914.41; 2, 499531.02; 3, 679337.54; 4, 482153.60; 5, 731088.10"
+13,How many distinct countries are in the sales data?,1,43
+14,"What are the top 5 countries by net revenue? Return country names, highest first.",5,United Kingdom; EIRE; Netherlands; Germany; France
+15,What are the top 5 countries outside the United Kingdom by net revenue in 2011? Highest first.,5,Netherlands; EIRE; Germany; France; Australia
+16,What was the total net revenue from Germany?,1,374573.51
+17,What was the total net revenue from France in 2011?,1,173587.24
+18,How many orders came from EIRE?,1,581
+19,What percentage of total net revenue came from the United Kingdom?,1,85.43
+20,Which country had the most orders outside the United Kingdom? Return the name.,1,Germany
+21,"What are the 5 products with the most units sold, excluding cancellations? Return the product descriptions, highest first.",5,"WORLD WAR 2 GLIDERS ASSTD DESIGNS; WHITE HANGING HEART T-LIGHT HOLDER; PAPER CRAFT , LITTLE BIRDIE; ASSORTED COLOUR BIRD ORNAMENT; MEDIUM CERAMIC TOP STORAGE JAR"
+22,"What are the 5 products with the highest net revenue in 2011? Return the descriptions, highest first.",5,REGENCY CAKESTAND 3 TIER; PARTY BUNTING; WHITE HANGING HEART T-LIGHT HOLDER; JUMBO BAG RED RETROSPOT; RABBIT NIGHT LIGHT
+23,How many distinct stock codes have been sold?,1,4902
+24,"How many units of WHITE HANGING HEART T-LIGHT HOLDER were sold, excluding cancellations?",1,94658
+25,What was the net revenue from REGENCY CAKESTAND 3 TIER?,1,314045.02
+26,How many cancellation invoices were there in 2011?,1,3121
+27,"What was the total value of cancellations in 2011, as a positive number?",1,458353.30
+28,What was the average order value in 2011 (gross revenue divided by orders)?,1,519.79
+29,Which weekday has the highest total net revenue? Return the weekday as a number where Sunday is 0.,1,4
+30,"How many invoice lines are in the data, including cancellations?",1,1021350
+31,What was the largest single order by value? Return the invoice number.,1,581483
+32,How many days have been flagged as unusual?,1,19
+33,How many unusual days were spikes?,1,6
+34,How many unusual days were drops?,1,13
+35,"List the 5 most recent unusual days, newest first. Return the dates.",5,2011-09-20; 2011-06-05; 2011-05-22; 2011-05-08; 2011-04-24
+36,What is the total revenue forecast by the lightgbm model in the newest forecast?,1,251241.51
+37,What was the net revenue in the last 7 days of the data?,1,335140.76
+38,By how much did net revenue change from October 2011 to November 2011?,1,365406.65
+39,Which 3 months (as year and month number) had the most orders? Highest first.,3,"2011, 11; 2010, 11; 2010, 10"
+40,What was the highest unit price charged for any product sold?,1,1157.150

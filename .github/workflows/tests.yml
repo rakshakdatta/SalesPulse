@@ -1,0 +1,30 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: salespulse
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: salespulse
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U salespulse" --health-interval 3s --health-retries 20
+    env:
+      # Throwaway values for the database that exists only during this job.
+      DATABASE_URL: postgresql://salespulse:ci-only-password@localhost:5432/salespulse
+      READONLY_PASSWORD: ci-only-reader
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: pip install -e . --no-deps
+      - run: pytest -rs
