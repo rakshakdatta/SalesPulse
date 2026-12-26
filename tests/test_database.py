@@ -7,7 +7,7 @@ import pandas as pd
 import psycopg
 import pytest
 
-from salespulse import assistant, config, db, ingest
+from salespulse import assistant, config, db, ingest, pipeline
 
 READER_PASSWORD_FALLBACK = "test-only-reader"
 
@@ -58,6 +58,23 @@ def test_loading_a_day_twice_changes_nothing(urls, source):
         first = counts()
         ingest.load_range(conn, source, day, day)
         assert counts() == first == [2, 1]
+
+
+@pytest.mark.parametrize("step", ["detect", "forecast"])
+def test_half_finished_day_is_not_counted_as_done(urls, source, monkeypatch, step):
+    def fail(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    with db.connect(urls[0]) as conn:
+        conn.execute("TRUNCATE sales, rejected_rows, pipeline_runs, anomalies, forecasts")
+        conn.execute("INSERT INTO pipeline_runs (data_date, status) VALUES ('2011-01-02', 'success')")
+        monkeypatch.setattr(pipeline, step, fail)
+        with pytest.raises(RuntimeError):
+            pipeline.run_day(conn, source, date(2011, 1, 3))
+        assert pipeline.next_date(conn) == date(2011, 1, 3)
+        assert conn.execute("SELECT count(*) FROM sales").fetchone()[0] == 0
+        runs = conn.execute("SELECT status FROM pipeline_runs WHERE data_date = '2011-01-03'").fetchall()
+        assert runs == [("failed",)]
 
 
 @pytest.mark.parametrize("statement", [

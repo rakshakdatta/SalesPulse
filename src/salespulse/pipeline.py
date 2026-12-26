@@ -48,7 +48,9 @@ def forecast(conn: psycopg.Connection) -> pd.DataFrame:
 
 
 def run_day(conn: psycopg.Connection, source: pd.DataFrame, day: date) -> tuple[int, int]:
-    loaded, rejected = ingest.load_range(conn, source, day, day)
-    detect(conn, only=day)
-    forecast(conn)
+    """Load, score and forecast one day. It counts as done only if all three succeed."""
+    with ingest.recorded_run(conn, day):
+        loaded, rejected = ingest.load_range(conn, source, day, day)
+        detect(conn, only=day)
+        forecast(conn)
     return loaded, rejected

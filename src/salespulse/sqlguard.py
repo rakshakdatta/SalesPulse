@@ -45,9 +45,20 @@ def check_sql(query: str) -> str:
     if not isinstance(tree, exp.Select):
         raise UnsafeSQL("only SELECT is allowed")
 
+    # PostgreSQL always searches pg_catalog, and a CTE's own body can still reach the real table
+    # behind its name, so no table or CTE may use the system prefix.
+    for named in tree.find_all(exp.Table, exp.CTE):
+        name = named.alias_or_name if isinstance(named, exp.CTE) else named.name
+        if name.lower().startswith("pg_"):
+            raise UnsafeSQL(f"names starting with pg_ are not allowed: {name}")
+
     for node in tree.walk():
         if isinstance(node, _FORBIDDEN_NODES):
             raise UnsafeSQL(f"{type(node).__name__} is not allowed")
+        # Casting to regclass, regrole and the like looks up system catalogs.
+        if isinstance(node, (exp.DataType, exp.ObjectIdentifier)) and \
+                node.sql(dialect="postgres").strip('"').lower().startswith("reg"):
+            raise UnsafeSQL("system catalog types are not allowed")
         if isinstance(node, exp.Anonymous):
             if node.name.lower() not in _ALLOWED_ANONYMOUS:
                 raise UnsafeSQL(f"function {node.name} is not allowed")

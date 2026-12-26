@@ -34,6 +34,11 @@ def test_safe_queries_pass(query):
     "SELECT current_user",
     "SELECT version()",
     "SELECT 1 UNION SELECT 2",
+    "WITH pg_roles AS (SELECT * FROM pg_roles) SELECT * FROM pg_roles",
+    'WITH "PG_USER" AS (SELECT * FROM pg_user) SELECT * FROM "PG_USER"',
+    "SELECT * FROM daily_sales WHERE day IN (WITH pg_settings AS (SELECT * FROM pg_settings) SELECT current_date FROM pg_settings)",
+    "SELECT 10::regrole",
+    "SELECT CAST('pg_authid' AS regclass)",
     "not sql at all (",
     "",
 ])

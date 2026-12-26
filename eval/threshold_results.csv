@@ -1,0 +1,5 @@
+setting,period,spike_threshold,drop_threshold,precision,recall,f1,spike_recall,drop_recall,false_positives
+single_2.5,chosen_on,2.5,2.5,0.385,0.525,0.444,0.537,0.517,168
+single_2.5,judged_on,2.5,2.5,0.514,0.38,0.437,0.35,0.4,72
+separate,chosen_on,2.5,2.5,0.385,0.525,0.444,0.537,0.517,168
+separate,judged_on,2.5,2.5,0.514,0.38,0.437,0.35,0.4,72

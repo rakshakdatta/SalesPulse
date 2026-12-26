@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from salespulse import summary
+from salespulse.calendar_uk import expected_closed
 from salespulse.anomaly import isolation_forest_flags, robust_scores
 from salespulse.evaluate import same_answer
 from salespulse.forecast import MODELS, backtest, make_features
@@ -99,6 +100,10 @@ def test_answer_comparison():
     assert same_answer(expected, pd.DataFrame({"c": ["France", "Spain"], "total": [2, 1]}))
     assert not same_answer(expected, pd.DataFrame({"c": ["Spain", "France"]}))
     assert not same_answer(expected, pd.DataFrame({"c": ["France"]}))
+
+
+def test_easter_sunday_is_expected_to_be_closed():
+    assert expected_closed(pd.to_datetime(["2010-04-04", "2011-04-24", "2011-04-17"])).tolist() == [True, True, False]
 
 
 def test_closing_on_a_holiday_is_not_an_anomaly(series):

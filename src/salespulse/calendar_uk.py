@@ -10,8 +10,11 @@ BANK_HOLIDAYS = pd.to_datetime([
     "2011-08-29", "2011-12-26", "2011-12-27",
 ])
 
+# Not bank holidays, but the shop is closed on them too.
+EASTER_SUNDAYS = pd.to_datetime(["2010-04-04", "2011-04-24"])
+
 
 def expected_closed(index: pd.DatetimeIndex):
-    """Bank holidays plus the Christmas break (24 December to 1 January)."""
+    """Bank holidays, Easter Sunday and the Christmas break (24 December to 1 January)."""
     christmas = ((index.month == 12) & (index.day >= 24)) | ((index.month == 1) & (index.day == 1))
-    return index.isin(BANK_HOLIDAYS) | christmas
+    return index.isin(BANK_HOLIDAYS) | index.isin(EASTER_SUNDAYS) | christmas

@@ -1,4 +1,4 @@
-model,mae,wape,days,weeks,first_day,last_day
-lightgbm,10664.7,0.2595,84,12,2011-09-16,2011-12-08
-seasonal_naive,13152.0,0.32,84,12,2011-09-16,2011-12-08
-weekday_average,11645.97,0.2833,84,12,2011-09-16,2011-12-08
+model,mae,wape,days,weeks,weeks_won,first_day,last_day
+lightgbm,10664.7,0.2595,84,12,6,2011-09-16,2011-12-08
+seasonal_naive,13152.0,0.32,84,12,2,2011-09-16,2011-12-08
+weekday_average,11645.97,0.2833,84,12,4,2011-09-16,2011-12-08

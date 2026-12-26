@@ -39,9 +39,11 @@ def main(argv: list[str] | None = None) -> None:
         elif args.command == "load-history":
             source = ingest.read_source()
             first = source["invoice_ts"].min().date()
-            loaded, rejected = ingest.load_range(conn, source, first, args.until)
+            with ingest.recorded_run(conn, args.until):
+                loaded, rejected = ingest.load_range(conn, source, first, args.until)
+                flagged = pipeline.detect(conn)
             print(f"Loaded {loaded:,} rows and rejected {rejected:,} ({first} to {args.until}).")
-            print(f"Days flagged as unusual: {pipeline.detect(conn)}")
+            print(f"Days flagged as unusual: {flagged}")
         elif args.command in ("run-daily", "replay"):
             _replay(conn, args)
         elif args.command == "detect":

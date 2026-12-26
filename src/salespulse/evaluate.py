@@ -1,6 +1,6 @@
 """Measure anomaly detection, forecasting and the assistant. Writes CSV files to eval/.
 
-Usage: python -m salespulse.evaluate anomaly|forecast|assistant|gold
+Usage: python -m salespulse.evaluate anomaly|thresholds|forecast|assistant|gold
 """
 import argparse
 import time
@@ -18,10 +18,13 @@ SEEDS = range(1000, 1020)           # fresh cases: tuning used seeds 0-19 only
 PLANTED = 20                        # planted days per trial
 
 
-def plant(revenue: pd.Series, seed: int, count: int = PLANTED) -> tuple[pd.Series, pd.Series]:
+def plant(revenue: pd.Series, seed: int, count: int = PLANTED, first: int = WARMUP,
+          end: int | None = None) -> tuple[pd.Series, pd.Series]:
     """Copy the series and multiply some trading days by a known factor."""
     rng = np.random.default_rng(seed)
-    eligible = np.flatnonzero((revenue.to_numpy() > 0) & (np.arange(len(revenue)) >= WARMUP))
+    position = np.arange(len(revenue))
+    inside = (position >= first) & (position < (len(revenue) if end is None else end))
+    eligible = np.flatnonzero((revenue.to_numpy() > 0) & inside)
     chosen = rng.choice(eligible, size=min(count, len(eligible)), replace=False)
     changed = revenue.astype(float).copy()
     factors = pd.Series(np.nan, index=revenue.index)
@@ -65,11 +68,64 @@ def evaluate_anomaly(revenue: pd.Series) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+GRID = np.arange(1.5, 4.01, 0.25)     # thresholds tried for each direction
+
+
+def _planted_scores(revenue: pd.Series, seeds: range, first: int, end: int) -> tuple[np.ndarray, np.ndarray]:
+    """Scores and planted factors for the days first..end, over all seeds."""
+    scores, factors = [], []
+    for seed in seeds:
+        changed, factor = plant(revenue, seed, PLANTED // 2, first, end)
+        scores.append(robust_scores(changed)["score"].to_numpy()[first:end])
+        factors.append(factor.to_numpy()[first:end])
+    return np.concatenate(scores), np.concatenate(factors)
+
+
+def _measure(scores: np.ndarray, factors: np.ndarray, up: float, down: float) -> dict:
+    found = (scores > up) | (scores < -down)
+    planted = ~np.isnan(factors)
+    hits = int((found & planted).sum())
+    precision = hits / max(int(found.sum()), 1)
+    recall = hits / max(int(planted.sum()), 1)
+    return {
+        "spike_threshold": up, "drop_threshold": down, "precision": round(precision, 3),
+        "recall": round(recall, 3), "f1": round(2 * precision * recall / max(precision + recall, 1e-9), 3),
+        "spike_recall": round(float(found[factors > 1].mean()), 3),
+        "drop_recall": round(float(found[factors < 1].mean()), 3),
+        "false_positives": int((found & ~planted).sum()),
+    }
+
+
+def evaluate_thresholds(revenue: pd.Series) -> pd.DataFrame:
+    """Separate spike and drop thresholds: chosen on the first half of the days, judged on the second.
+
+    The second half played no part in choosing the pair. It was part of the data when the
+    detector itself was designed, so it is not completely unseen.
+    """
+    middle = WARMUP + (len(revenue) - WARMUP) // 2
+    choose = _planted_scores(revenue, range(0, 20), WARMUP, middle)
+    judge = _planted_scores(revenue, range(2000, 2020), middle, len(revenue))
+    best = max(((up, down) for up in GRID for down in GRID), key=lambda pair: _measure(*choose, *pair)["f1"])
+    rows = []
+    for name, (up, down) in {"single_2.5": (2.5, 2.5), "separate": best}.items():
+        for period, data in (("chosen_on", choose), ("judged_on", judge)):
+            rows.append({"setting": name, "period": period, **_measure(*data, up, down)})
+    return pd.DataFrame(rows)
+
+
+def weekly_wins(detail: pd.DataFrame) -> pd.Series:
+    """In how many weeks each model had the smallest total daily error."""
+    error = (detail["actual"] - detail["predicted"]).abs()
+    totals = detail.assign(error=error).groupby(["made_on", "model"])["error"].sum()
+    return totals.unstack().idxmin(axis=1).value_counts()
+
+
 def evaluate_forecast(revenue: pd.Series, weeks: int = 12) -> tuple[pd.DataFrame, pd.DataFrame]:
     # The export ends part-way through its last day, so that day is not used as an actual.
     detail = backtest(revenue.iloc[:-1], weeks)
     table = score(detail)
     table["weeks"] = weeks
+    table["weeks_won"] = table["model"].map(weekly_wins(detail)).fillna(0).astype(int)
     table["first_day"] = detail["target_date"].min().date()
     table["last_day"] = detail["target_date"].max().date()
     return table.round({"mae": 2, "wape": 4}), detail
@@ -148,17 +204,20 @@ def evaluate_assistant(pause: float) -> pd.DataFrame:
 
 def main() -> None:
     parser = argparse.ArgumentParser()
-    parser.add_argument("what", choices=["anomaly", "forecast", "assistant", "gold"])
+    parser.add_argument("what", choices=["anomaly", "thresholds", "forecast", "assistant", "gold"])
     parser.add_argument("--pause", type=float, default=7.0, help="seconds between Gemini calls")
     args = parser.parse_args()
     config.EVAL_DIR.mkdir(exist_ok=True)
 
-    if args.what in ("anomaly", "forecast"):
+    if args.what in ("anomaly", "thresholds", "forecast"):
         with db.connect() as conn:
             revenue = metrics.revenue_series(conn)
     if args.what == "anomaly":
         table = evaluate_anomaly(revenue)
         table.to_csv(config.EVAL_DIR / "anomaly_results.csv", index=False)
+    elif args.what == "thresholds":
+        table = evaluate_thresholds(revenue)
+        table.to_csv(config.EVAL_DIR / "threshold_results.csv", index=False)
     elif args.what == "forecast":
         table, detail = evaluate_forecast(revenue)
         table.to_csv(config.EVAL_DIR / "forecast_results.csv", index=False)

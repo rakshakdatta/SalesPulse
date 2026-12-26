@@ -1,4 +1,5 @@
 """Read the source workbook and load date ranges into the database."""
+from contextlib import contextmanager
 from datetime import date
 
 import pandas as pd
@@ -40,25 +41,32 @@ def read_source(path=config.DATA_FILE, cache=config.CACHE_FILE) -> pd.DataFrame:
     return frame
 
 
+@contextmanager
+def recorded_run(conn: psycopg.Connection, day: date):
+    """Do the block's work in one transaction; if it fails, log that after the rollback."""
+    try:
+        with conn.transaction():
+            yield
+    except Exception as error:
+        conn.execute(
+            "INSERT INTO pipeline_runs (data_date, status, error) VALUES (%s, 'failed', %s)",
+            (day, str(error)[:500]),
+        )
+        raise
+
+
 def load_range(conn: psycopg.Connection, source: pd.DataFrame, start: date, end: date) -> tuple[int, int]:
     """Delete and reload the days start..end in one transaction, so reruns are safe."""
     days = source["invoice_ts"].dt.date
     good, rejected = clean(source[(days >= start) & (days <= end)])
-    try:
-        with conn.transaction():
-            conn.execute("DELETE FROM sales WHERE sale_date BETWEEN %s AND %s", (start, end))
-            conn.execute("DELETE FROM rejected_rows WHERE sale_date BETWEEN %s AND %s", (start, end))
-            loaded = db.copy_frame(conn, "sales", good)
-            refused = db.copy_frame(conn, "rejected_rows", rejected)
-            conn.execute(
-                "INSERT INTO pipeline_runs (data_date, status, rows_loaded, rows_rejected) "
-                "VALUES (%s, 'success', %s, %s)",
-                (end, loaded, refused),
-            )
-    except Exception as error:
+    with conn.transaction():
+        conn.execute("DELETE FROM sales WHERE sale_date BETWEEN %s AND %s", (start, end))
+        conn.execute("DELETE FROM rejected_rows WHERE sale_date BETWEEN %s AND %s", (start, end))
+        loaded = db.copy_frame(conn, "sales", good)
+        refused = db.copy_frame(conn, "rejected_rows", rejected)
         conn.execute(
-            "INSERT INTO pipeline_runs (data_date, status, error) VALUES (%s, 'failed', %s)",
-            (end, str(error)[:500]),
+            "INSERT INTO pipeline_runs (data_date, status, rows_loaded, rows_rejected) "
+            "VALUES (%s, 'success', %s, %s)",
+            (end, loaded, refused),
         )
-        raise
     return loaded, refused
